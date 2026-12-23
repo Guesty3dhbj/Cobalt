@@ -1,35 +1,23 @@
-name: Cobalt - Project Check
+name: Build Cobalt DLL
 
 on:
-  push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  inspect:
+  build:
     runs-on: windows-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
-        
-      - name: Show repository structure
-        shell: pwsh
-        run: |
-          Write-Host "Repository files:"
-          Get-ChildItem -Recurse -File | Where-Object {
-            $_.Extension -in @(".sln", ".vcxproj", ".cpp", ".h", ".hpp", ".cmake") -or
-            $_.Name -eq "CMakeLists.txt"
-          } | Select-Object -ExpandProperty FullName
 
-      - name: Check build tools
-        shell: pwsh
-        run: |
-          Get-Command cmake -ErrorAction SilentlyContinue
-          Get-Command msbuild -ErrorAction SilentlyContinue
-          Get-Command cl -ErrorAction SilentlyContinue
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Compile DLL
+        run: msbuild Cobalt.sln /p:Configuration=Release /p:Platform=x64
+
+      - name: Upload DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cobalt-DLL
+          path: "**/Release/*.dll"
